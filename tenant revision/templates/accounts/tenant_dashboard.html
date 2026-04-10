@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+
+{% block title %}Tenant Dashboard{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h1 class="h2 mb-0">
+            <i class="fas fa-home me-3 text-info"></i>Tenant Dashboard
+        </h1>
+        <p class="text-muted">Welcome back, {{ user.get_full_name|default:user.username }}</p>
+    </div>
+    <div class="col-auto">
+        <div class="text-end">
+            <small class="text-muted d-block">Room {{ user.room_number }}</small>
+            <small class="text-muted">{{ user.email }}</small>
+        </div>
+    </div>
+</div>
+
+<!-- Contract Warning Alert -->
+{% if contract_warning %}
+<div class="alert alert-{{ contract_warning.type }} alert-dismissible fade show mb-4" role="alert">
+    <h5 class="alert-heading">
+        <i class="fas fa-file-contract me-2"></i>Contract {% if contract_warning.type == 'danger' %}Expired{% else %}Expiring Soon{% endif %}
+    </h5>
+    <p class="mb-0">{{ contract_warning.message }}</p>
+    {% if user.contact_number %}
+    <p class="mb-0 mt-2"><small><i class="fas fa-phone me-1"></i>Contact management at: {{ user.contact_number }}</small></p>
+    {% endif %}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-5">
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm h-100 stats-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-info bg-gradient rounded-3 p-3">
+                            <i class="fas fa-users fa-2x text-white"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h3 class="h2 mb-0">{{ total_tenants }}</h3>
+                        <p class="text-muted mb-0">Total Tenants</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm h-100 stats-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-primary bg-gradient rounded-3 p-3">
+                            <i class="fas fa-clipboard-list fa-2x text-white"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h3 class="h2 mb-0">{{ user_reports.count }}</h3>
+                        <p class="text-muted mb-0">Your Reports</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-12">
+        <div class="card border-0 shadow-sm h-100 bg-primary text-white">
+            <div class="card-body p-4 text-center">
+                <i class="fas fa-plus-circle fa-3x mb-3 opacity-75"></i>
+                <h5 class="mb-3">Need Maintenance?</h5>
+                <a href="{% url 'reports:create_report' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-tools me-2"></i>Submit New Report
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Price Quote Updated Notifications -->
+{% if price_quote_updates_count > 0 %}
+<div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <div class="flex-shrink-0">
+            <i class="fas fa-dollar-sign fa-2x me-3"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h5 class="alert-heading mb-1">Price Quote{{ price_quote_updates_count|pluralize }} Updated!</h5>
+            <p class="mb-2">{{ price_quote_updates_count }} of your report{{ price_quote_updates_count|pluralize }} {{ price_quote_updates_count|pluralize:"has,have" }} received updated price quotes from the landlord.</p>
+            <a href="{% url 'reports:report_list' %}" class="btn btn-info btn-sm">
+                <i class="fas fa-eye me-1"></i>Review Quotes
+            </a>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<!-- Price Update Notifications -->
+{% if price_updates_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <div class="flex-shrink-0">
+            <i class="fas fa-handshake fa-2x me-3"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h5 class="alert-heading mb-1">New Price Updates Awaiting Review!</h5>
+            <p class="mb-2">You have {{ price_updates_count }} price quote{{ price_updates_count|pluralize }} that require your attention.</p>
+            <a href="{% url 'reports:report_list' %}" class="btn btn-warning btn-sm">
+                <i class="fas fa-eye me-1"></i>Review Now
+            </a>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<!-- Counter Offer Declined Notifications -->
+{% if declined_counter_offers_count > 0 %}
+<div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <div class="flex-shrink-0">
+            <i class="fas fa-times-circle fa-2x me-3"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h5 class="alert-heading mb-1">Counter Offers Declined!</h5>
+            <p class="mb-2">{{ declined_counter_offers_count }} of your counter offer{{ declined_counter_offers_count|pluralize }} {{ declined_counter_offers_count|pluralize:"has,have" }} been declined.</p>
+            <a href="{% url 'reports:report_list' %}" class="btn btn-danger btn-sm">
+                <i class="fas fa-eye me-1"></i>View Details
+            </a>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<!-- Chat Notifications -->
+{% if unread_chat_count > 0 %}
+<div class="alert alert-primary alert-dismissible fade show mb-4" role="alert">
+    <div class="d-flex align-items-center">
+        <div class="flex-shrink-0">
+            <i class="fas fa-comments fa-2x me-3"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h5 class="alert-heading mb-1">{{ unread_chat_count }} New Message{{ unread_chat_count|pluralize }}!</h5>
+            {% for notification in chat_notifications %}
+            <div class="mb-2">
+                <strong>{{ notification.sender }}</strong> messaged you: 
+                <span class="text-muted">"{{ notification.content }}"</span>
+                <a href="{{ notification.room_url }}" class="btn btn-primary btn-sm ms-2">
+                    <i class="fas fa-reply me-1"></i>Reply
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<!-- My Reports -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 p-4">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h4 class="mb-1">
+                    <i class="fas fa-clipboard-list me-2 text-primary"></i>My Reports
+                </h4>
+                <p class="text-muted mb-0">Track your maintenance requests and their progress</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'reports:create_report' %}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>New Report
+                </a>
+                <a href="{% url 'reports:report_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-eye me-2"></i>View All
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if user_reports %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="border-0 px-4 py-3">Room</th>
+                        <th class="border-0 px-4 py-3">Problem</th>
+                        <th class="border-0 px-4 py-3">Date Submitted</th>
+                        <th class="border-0 px-4 py-3">Price Quote</th>
+                        <th class="border-0 px-4 py-3">Status & Landlord</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in user_reports %}
+                    <tr>
+                        <td class="px-4 py-3">
+                            <span class="badge bg-light text-dark fs-6">{{ report.room_number }}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="d-flex align-items-center">
+                                {% if report.image %}
+                                    <i class="fas fa-camera text-info me-2"></i>
+                                {% endif %}
+                                <span class="text-truncate" style="max-width: 250px; display: inline-block;">
+                                    {{ report.problem_description|truncatewords:12 }}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <small class="text-muted">{{ report.date_posted|date:"M d, Y H:i" }}</small>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if report.price %}
+                                <div class="d-flex flex-column">
+                                    <span class="fw-bold text-primary">₱{{ report.price }}</span>
+                                    {% if report.price_accepted %}
+                                        <span class="badge bg-success">Accepted</span>
+                                    {% elif report.counter_offer_declined %}
+                                        <span class="badge bg-danger">Counter Declined</span>
+                                        {% if report.counter_offer %}
+                                            <small class="text-muted">Your offer: ₱{{ report.counter_offer }}</small>
+                                        {% endif %}
+                                    {% elif report.counter_offer %}
+                                        <span class="badge bg-warning">Counter Sent</span>
+                                        <small class="text-muted">Your offer: ₱{{ report.counter_offer }}</small>
+                                    {% else %}
+                                        <span class="badge bg-info">Pending Response</span>
+                                    {% endif %}
+                                    {% if report.price_updated %}
+                                        <small class="text-info">
+                                            <i class="fas fa-bell me-1"></i>Quote Updated
+                                        </small>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted">Awaiting quote</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="badge bg-{% if report.status == 'pending' %}warning{% elif report.status == 'ongoing' %}info{% else %}success{% endif %} fs-6 mb-1">
+                                <i class="fas fa-{% if report.status == 'pending' %}clock{% elif report.status == 'ongoing' %}cog{% else %}check{% endif %} me-1"></i>
+                                {{ report.get_status_display }}
+                            </span>
+                            {% if report.landlord %}
+                                <br><small class="text-muted">
+                                    <i class="fas fa-user-tie me-1"></i>
+                                    <a href="{% url 'accounts:view_profile' report.landlord.id %}" class="text-decoration-none">
+                                        {{ report.landlord.username }}
+                                    </a>
+                                </small>
+                            {% else %}
+                                <br><small class="text-muted">
+                                    <i class="fas fa-hourglass-half me-1"></i>Awaiting assignment
+                                </small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-tools fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No reports submitted yet</h5>
+            <p class="text-muted mb-4">Submit your first maintenance request to get started.</p>
+            <a href="{% url 'reports:create_report' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus-circle me-2"></i>Create Your First Report
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

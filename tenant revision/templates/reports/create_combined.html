@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Submit Report or Request - FixHub{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-plus me-2"></i>Submit Report or Request</h2>
+    <a href="{% url 'reports:report_list' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to Reports
+    </a>
+</div>
+
+<!-- Type Selection Tabs -->
+<div class="card mb-4">
+    <div class="card-header">
+        <ul class="nav nav-tabs card-header-tabs" id="submissionTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="report-tab" data-bs-toggle="tab" data-bs-target="#report-pane" type="button" role="tab">
+                    <i class="fas fa-clipboard-list me-2"></i>Submit Report
+                    <small class="d-block text-muted">For complaints, issues, or general reports</small>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="request-tab" data-bs-toggle="tab" data-bs-target="#request-pane" type="button" role="tab">
+                    <i class="fas fa-tools me-2"></i>Maintenance Request
+                    <small class="d-block text-muted">For repairs, maintenance, or service needs</small>
+                </button>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="tab-content" id="submissionTabsContent">
+            
+            <!-- Report Submission Tab -->
+            <div class="tab-pane fade show active" id="report-pane" role="tabpanel">
+                <form method="post" enctype="multipart/form-data" id="reportForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="submission_type" value="report">
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-heading me-1"></i>Report Title *</label>
+                                <input type="text" name="title" class="form-control" placeholder="Brief title describing the issue..." required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-door-open me-1"></i>Room Number *</label>
+                                <input type="text" name="room_number" class="form-control" value="{{ user_room_number }}" placeholder="Your room number" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><i class="fas fa-align-left me-1"></i>Problem Description *</label>
+                        <textarea name="description" class="form-control" rows="5" placeholder="Describe the problem or issue in detail..." required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><i class="fas fa-camera me-1"></i>Attach Image (Optional)</label>
+                        <input type="file" name="image" class="form-control" accept="image/*">
+                        <small class="form-text text-muted">Upload a photo to help illustrate the problem</small>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Reports</strong> are for general complaints, issues, or communication with landlords that may involve negotiation or discussion.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-paper-plane me-2"></i>Submit Report
+                    </button>
+                </form>
+            </div>
+
+            <!-- Maintenance Request Tab -->
+            <div class="tab-pane fade" id="request-pane" role="tabpanel">
+                <form method="post" id="requestForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="submission_type" value="maintenance_request">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-heading me-1"></i>Request Title *</label>
+                                <input type="text" name="title" class="form-control" placeholder="Brief title of service needed..." required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-door-open me-1"></i>Room Number *</label>
+                                <input type="text" name="room_number" class="form-control" value="{{ user_room_number }}" placeholder="Your room number" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-list me-1"></i>Request Type</label>
+                                <select name="request_type" class="form-select">
+                                    <option value="repair">Repair</option>
+                                    <option value="maintenance">Maintenance</option>
+                                    <option value="installation">Installation</option>
+                                    <option value="inspection">Inspection</option>
+                                    <option value="cleaning">Cleaning</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-align-left me-1"></i>Service Description *</label>
+                                <textarea name="description" class="form-control" rows="4" placeholder="Describe the maintenance or service needed..." required></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label"><i class="fas fa-calendar me-1"></i>Available Date</label>
+                                <input type="date" name="available_date" class="form-control" min="{% now 'Y-m-d' %}">
+                                <small class="form-text text-muted">When are you available for service?</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-tools me-2"></i>
+                        <strong>Maintenance Requests</strong> are for specific repair or service needs that require landlord approval and may involve scheduling.
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-hand-paper me-2"></i>Submit Maintenance Request
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Examples -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Report Examples</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li><i class="fas fa-check text-success me-2"></i>Noise complaints</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Rule violations</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Cleanliness issues</li>
+                    <li><i class="fas fa-check text-success me-2"></i>General concerns</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Billing disputes</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="fas fa-tools me-2"></i>Maintenance Examples</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li><i class="fas fa-check text-success me-2"></i>Broken fixtures</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Plumbing issues</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Electrical problems</li>
+                    <li><i class="fas fa-check text-success me-2"></i>AC/heating repair</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Lock replacement</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-populate room number if available
+document.addEventListener('DOMContentLoaded', function() {
+    // Sync room numbers between both forms
+    const reportRoomInput = document.querySelector('#report-pane input[name="room_number"]');
+    const requestRoomInput = document.querySelector('#request-pane input[name="room_number"]');
+    
+    if (reportRoomInput && requestRoomInput) {
+        reportRoomInput.addEventListener('input', function() {
+            requestRoomInput.value = this.value;
+        });
+        
+        requestRoomInput.addEventListener('input', function() {
+            reportRoomInput.value = this.value;
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Requests - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        {% if user.is_landlord %}
+            All Requests
+            {% if pending_count > 0 %}
+                <span class="badge bg-warning">{{ pending_count }} Pending</span>
+            {% endif %}
+        {% else %}
+            My Requests
+        {% endif %}
+    </h2>
+    {% if user.is_tenant %}
+        <a href="{% url 'requests:create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>New Request
+        </a>
+    {% endif %}
+</div>
+
+<!-- Pending Requests Alert for Landlords -->
+{% if user.is_landlord and pending_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show mb-4">
+    <h5 class="alert-heading">
+        <i class="fas fa-hand-paper me-2"></i>{{ pending_count }} Request{{ pending_count|pluralize }} Pending!
+    </h5>
+    <p class="mb-0">Tenants have submitted requests that require your review.</p>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% if requests %}
+<div class="row">
+    {% for request in requests %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100 border-{{ request.status_color }}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="badge bg-{{ request.priority_color }}">{{ request.get_priority_display }}</span>
+                <span class="badge bg-{{ request.status_color }}">{{ request.get_status_display }}</span>
+            </div>
+            <div class="card-body">
+                <h6 class="card-title">{{ request.title }}</h6>
+                <p class="card-text">
+                    <small class="text-muted d-block mb-2">
+                        <i class="fas fa-tag me-1"></i>{{ request.get_request_type_display }}
+                    </small>
+                    {{ request.description|truncatewords:20 }}
+                </p>
+                <div class="mt-auto">
+                    <small class="text-muted d-block">
+                        <i class="fas fa-door-open me-1"></i>Room {{ request.room_number }}
+                    </small>
+                    {% if user.is_landlord %}
+                    <small class="text-muted d-block">
+                        <i class="fas fa-user me-1"></i>{{ request.tenant.username }}
+                    </small>
+                    {% endif %}
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ request.created_at|date:"M d, Y" }}
+                    </small>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'requests:detail' request.pk %}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-eye me-1"></i>View Details
+                </a>
+                {% if user.is_landlord and request.status == 'pending' %}
+                <span class="badge bg-warning ms-2">Action Required</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-hand-paper fa-3x text-muted mb-3"></i>
+    <h5 class="text-muted">No requests found</h5>
+    {% if user.is_tenant %}
+        <p class="text-muted">You haven't submitted any requests yet.</p>
+        <a href="{% url 'requests:create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Submit Your First Request
+        </a>
+    {% else %}
+        <p class="text-muted">No tenant requests have been submitted yet.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

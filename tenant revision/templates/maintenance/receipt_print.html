@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Receipt - {{ request.title }}</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .receipt-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .receipt-content { margin-bottom: 20px; }
+        .receipt-footer { border-top: 1px solid #ccc; padding-top: 10px; text-align: center; }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .status-approved { color: green; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="receipt-header">
+        <h1>FixHub Service Receipt</h1>
+        <p>Dormitory Maintenance System</p>
+    </div>
+
+    <div class="receipt-content">
+        <div class="info-row">
+            <span><strong>Receipt ID:</strong></span>
+            <span>R{{ request.id|stringformat:"04d" }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Service Title:</strong></span>
+            <span>{{ request.title }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Description:</strong></span>
+            <span>{{ request.description }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Tenant:</strong></span>
+            <span>{{ request.tenant.get_full_name|default:request.tenant.username }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Room Number:</strong></span>
+            <span>{{ request.room_number }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Request Date:</strong></span>
+            <span>{{ request.created_at|date:"F d, Y H:i" }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Approved By:</strong></span>
+            <span>{{ request.landlord.get_full_name|default:request.landlord.username }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Approval Date:</strong></span>
+            <span>{{ request.response_date|date:"F d, Y H:i" }}</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Status:</strong></span>
+            <span class="status-approved">✓ APPROVED</span>
+        </div>
+        <div class="info-row">
+            <span><strong>Response:</strong></span>
+            <span>{{ request.response_message|default:"Service approved for processing" }}</span>
+        </div>
+    </div>
+
+    <div class="receipt-footer">
+        <p><small>Generated on {{ print_date|date:"F d, Y H:i" }}</small></p>
+        <p><small>This is an official receipt from FixHub Dormitory Management System</small></p>
+    </div>
+
+    <div class="no-print" style="margin-top: 20px; text-align: center;">
+        <button onclick="window.print()" class="btn btn-primary">Print Receipt</button>
+        <button onclick="window.close()" class="btn btn-secondary">Close</button>
+    </div>
+
+    <script>
+        // Auto-focus print dialog when page loads
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        }
+    </script>
+</body>
+</html>

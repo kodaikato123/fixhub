@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report - {{ report.title }}</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .report-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .report-content { margin-bottom: 20px; }
+        .report-footer { border-top: 1px solid #ccc; padding-top: 10px; text-align: center; }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .section { margin-bottom: 20px; border: 1px solid #ddd; padding: 10px; }
+        .section-title { font-weight: bold; margin-bottom: 10px; }
+        .negotiation-item { background: #f9f9f9; padding: 8px; margin: 5px 0; border-left: 3px solid #007bff; }
+    </style>
+</head>
+<body>
+    <div class="report-header">
+        <h1>FixHub Communication Report</h1>
+        <p>Tenant-Landlord Communication System</p>
+    </div>
+
+    <div class="report-content">
+        <div class="section">
+            <div class="section-title">Report Information</div>
+            <div class="info-row">
+                <span><strong>Report ID:</strong></span>
+                <span>RPT{{ report.id|stringformat:"04d" }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Title:</strong></span>
+                <span>{{ report.title }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Description:</strong></span>
+                <span>{{ report.description }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Tenant:</strong></span>
+                <span>{{ report.tenant.get_full_name|default:report.tenant.username }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Landlord:</strong></span>
+                <span>{{ report.landlord.get_full_name|default:report.landlord.username }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Report Date:</strong></span>
+                <span>{{ report.date_posted|date:"F d, Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Current Status:</strong></span>
+                <span style="text-transform: uppercase; font-weight: bold;">{{ report.status }}</span>
+            </div>
+        </div>
+
+        {% if report.counter_offer %}
+        <div class="section">
+            <div class="section-title">Negotiation History</div>
+            <div class="negotiation-item">
+                <strong>Counter Offer:</strong> {{ report.counter_offer }}
+                <br><small>Offered by landlord on {{ report.date_posted|date:"F d, Y H:i" }}</small>
+            </div>
+            {% if report.counter_offer_accepted %}
+            <div class="negotiation-item" style="border-left-color: green;">
+                <strong>Status:</strong> ✓ Counter offer accepted by tenant
+            </div>
+            {% elif report.counter_offer_declined %}
+            <div class="negotiation-item" style="border-left-color: red;">
+                <strong>Status:</strong> ✗ Counter offer declined by tenant
+                {% if report.decline_reason %}
+                <br><strong>Decline Reason:</strong> {{ report.decline_reason }}
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="negotiation-item" style="border-left-color: orange;">
+                <strong>Status:</strong> ⏳ Awaiting tenant response
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="report-footer">
+        <p><small>Generated on {{ print_date|date:"F d, Y H:i" }}</small></p>
+        <p><small>This is an official report from FixHub Communication System</small></p>
+    </div>
+
+    <div class="no-print" style="margin-top: 20px; text-align: center;">
+        <button onclick="window.print()" class="btn btn-primary">Print Report</button>
+        <button onclick="window.close()" class="btn btn-secondary">Close</button>
+    </div>
+
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        }
+    </script>
+</body>
+</html>

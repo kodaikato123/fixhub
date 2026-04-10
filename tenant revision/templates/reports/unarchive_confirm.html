@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Restore Report - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-undo me-2"></i>Restore Report Confirmation
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Restoring will move this report back to the active reports list.
+                    </div>
+
+                    <h5 class="mb-3">Report Details:</h5>
+                    <table class="table table-bordered">
+                        <tr>
+                            <th width="30%">Report ID:</th>
+                            <td><strong>#{{ report.id }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Tenant:</th>
+                            <td>
+                                {% if report.tenant %}
+                                    {{ report.tenant.get_full_name|default:report.tenant.username }}
+                                {% else %}
+                                    <span class="text-muted"><em>Deleted User</em></span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Room Number:</th>
+                            <td>{{ report.room_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                {% if report.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif report.status == 'ongoing' %}
+                                    <span class="badge bg-info">Ongoing</span>
+                                {% elif report.status == 'done' %}
+                                    <span class="badge bg-success">Done</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Problem:</th>
+                            <td>{{ report.problem_description }}</td>
+                        </tr>
+                        <tr>
+                            <th>Archived Date:</th>
+                            <td>{{ report.archived_at|date:"M d, Y H:i A" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Archived By:</th>
+                            <td>
+                                {% if report.archived_by %}
+                                    {{ report.archived_by.username }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'reports:archived_reports' %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-undo me-2"></i>Confirm Restore
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

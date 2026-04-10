@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Preview Request - FixHub{% endblock %}
+{% block content %}
+<div class="card shadow">
+    <div class="card-header bg-info text-white">
+        <h4><i class="fas fa-eye me-2"></i>Preview Request</h4>
+    </div>
+    <div class="card-body">
+        <h5>{{ req.title }}</h5>
+        <p>{{ req.description }}</p>
+        <small class="text-muted">Status: {{ req.status }}</small>
+        {% if req.status != 'accepted' %}
+        <div class="mt-3">
+            <a href="{% url 'maintenance:edit_request' req.id %}" class="btn btn-warning">
+                <i class="fas fa-edit me-1"></i>Edit
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

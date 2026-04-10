@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat Rooms - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-comments me-2"></i>Chat Rooms</h2>
+            {% if user.is_landlord %}
+            <a href="{% url 'chat:create_room' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create Room
+            </a>
+            {% endif %}
+        </div>
+        
+        <!-- General Chat Room -->
+        <div class="card mb-4 border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">
+                            <i class="fas fa-users me-2 text-primary"></i>General Chat
+                        </h5>
+                        <p class="card-text text-muted">Main discussion room for all users</p>
+                        <small class="text-muted">{{ general_room.members.count }} member{{ general_room.members.count|pluralize }}</small>
+                    </div>
+                    <a href="{% url 'chat:room' 'general' %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-right me-1"></i>Enter Chat
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Other Chat Rooms -->
+        {% if rooms %}
+        <div class="row">
+            {% for room in rooms %}
+            {% if room.name != 'general' %}
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-hashtag me-1"></i>{{ room.name }}
+                        </h5>
+                        <p class="card-text">{{ room.description|default:"No description" }}</p>
+                        <small class="text-muted">
+                            Created by: {{ room.created_by.username|default:"System" }}<br>
+                            {{ room.members.count }} member{{ room.members.count|pluralize }}
+                        </small>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'chat:room' room.name %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-comments me-1"></i>Enter Room
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

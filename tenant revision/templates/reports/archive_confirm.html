@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Archive Report - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-archive me-2"></i>Archive Report Confirmation
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Note:</strong> Archiving will move this report to the archived reports section. 
+                        You can restore it later if needed.
+                    </div>
+
+                    <h5 class="mb-3">Report Details:</h5>
+                    <table class="table table-bordered">
+                        <tr>
+                            <th width="30%">Report ID:</th>
+                            <td><strong>#{{ report.id }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Tenant:</th>
+                            <td>
+                                {% if report.tenant %}
+                                    {{ report.tenant.get_full_name|default:report.tenant.username }}
+                                {% else %}
+                                    <span class="text-muted"><em>Deleted User</em></span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Room Number:</th>
+                            <td>{{ report.room_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                {% if report.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif report.status == 'ongoing' %}
+                                    <span class="badge bg-info">Ongoing</span>
+                                {% elif report.status == 'done' %}
+                                    <span class="badge bg-success">Done</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Problem:</th>
+                            <td>{{ report.problem_description }}</td>
+                        </tr>
+                        <tr>
+                            <th>Date Posted:</th>
+                            <td>{{ report.date_posted|date:"M d, Y H:i A" }}</td>
+                        </tr>
+                    </table>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'reports:report_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-archive me-2"></i>Confirm Archive
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

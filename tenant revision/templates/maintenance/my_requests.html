@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+
+{% block title %}My Requests - FixHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>My Requests</h2>
+    <a href="{% url 'maintenance:create_request' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>New Request
+    </a>
+</div>
+
+<!-- Status Summary Alert -->
+{% if pending_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show mb-4">
+    <h5 class="alert-heading">
+        <i class="fas fa-clock me-2"></i>{{ pending_count }} Request{{ pending_count|pluralize }} Pending!
+    </h5>
+    <p class="mb-0">Your requests are being reviewed by management.</p>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Status Filter Cards -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning bg-gradient rounded-3 p-2 me-3">
+                        <i class="fas fa-clock text-white"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ pending_count }}</h5>
+                        <small class="text-muted">Pending</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success bg-gradient rounded-3 p-2 me-3">
+                        <i class="fas fa-check text-white"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ approved_count }}</h5>
+                        <small class="text-muted">Approved</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center">
+                    <div class="bg-danger bg-gradient rounded-3 p-2 me-3">
+                        <i class="fas fa-times text-white"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ declined_count }}</h5>
+                        <small class="text-muted">Declined</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center">
+                    <div class="bg-secondary bg-gradient rounded-3 p-2 me-3">
+                        <i class="fas fa-list text-white"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ user_requests.count }}</h5>
+                        <small class="text-muted">Total</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Requests Table -->
+{% if user_requests %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-3 py-3">Request ID</th>
+                        <th class="px-3 py-3">Type</th>
+                        <th class="px-3 py-3">Title</th>
+                        <th class="px-3 py-3">Available Date</th>
+                        <th class="px-3 py-3">Submitted</th>
+                        <th class="px-3 py-3">Status</th>
+                        <th class="px-3 py-3">Response</th>
+                        <th class="px-3 py-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in user_requests %}
+                    <tr {% if req.status == 'pending' %}class="table-warning"{% endif %}>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-secondary fs-6">#{{ req.id }}</span>
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-info">{{ req.get_request_type_display }}</span>
+                        </td>
+                        <td class="px-3 py-3" style="max-width: 250px;">
+                            <div class="fw-medium">{{ req.title }}</div>
+                            <small class="text-muted">{{ req.description|truncatewords:10 }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            <small class="text-muted">{{ req.available_date|date:"M d, Y" }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            <small class="text-muted">{{ req.created_at|date:"M d, Y" }}</small>
+                            <br><small class="text-muted">{{ req.created_at|date:"H:i" }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-{{ req.status_color }}">
+                                {{ req.get_status_display }}
+                            </span>
+                            {% if req.status == 'pending' %}
+                                <br><small class="text-muted">Waiting...</small>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3" style="max-width: 200px;">
+                            {% if req.response_message %}
+                                <div class="text-truncate" title="{{ req.response_message }}">
+                                    {{ req.response_message|truncatewords:8 }}
+                                </div>
+                                {% if req.landlord %}
+                                <small class="text-muted">- {{ req.landlord.username }}</small>
+                                {% endif %}
+                                {% if req.response_date %}
+                                <br><small class="text-muted">{{ req.response_date|date:"M d, H:i" }}</small>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="mt-2 d-flex gap-2">
+                                <button type="button" class="btn btn-info btn-sm" data-bs-toggle="modal" data-bs-target="#previewModal{{ req.id }}">
+                                    <i class="fas fa-eye me-1"></i>Preview
+                                </button>
+                                {% if req.status == 'accepted' %}
+                                <a href="{% url 'maintenance:print_receipt' req.id %}" class="btn btn-success btn-sm" target="_blank">
+                                    <i class="fas fa-print me-1"></i>Print Receipt
+                                </a>
+                                {% elif req.status == 'pending' or req.status == 'declined' %}
+                                <a href="{% url 'maintenance:edit_request' req.id %}" class="btn btn-warning btn-sm">
+                                    <i class="fas fa-edit me-1"></i>Edit
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Info -->
+<div class="mt-3 d-flex justify-content-between align-items-center">
+    <small class="text-muted">
+        <i class="fas fa-info-circle me-1"></i>
+        Showing {{ user_requests.count }} request{{ user_requests.count|pluralize }}
+    </small>
+</div>
+
+{% else %}
+<!-- No Requests Message -->
+<div class="text-center py-5">
+    <i class="fas fa-hand-paper fa-3x text-muted mb-3"></i>
+    <h5 class="text-muted">No requests submitted yet</h5>
+    <p class="text-muted">Submit your first maintenance request to get started.</p>
+    <a href="{% url 'maintenance:create_request' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Submit First Request
+    </a>
+</div>
+{% endif %}
+
+<!-- Preview Modals -->
+{% for req in user_requests %}
+<div class="modal fade" id="previewModal{{ req.id }}" tabindex="-1" aria-labelledby="previewModalLabel{{ req.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="previewModalLabel{{ req.id }}"><i class="fas fa-eye me-2"></i>Request Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h5>{{ req.title }}</h5>
+                <p>{{ req.description }}</p>
+                <small class="text-muted">Status: {{ req.status }}</small>
+                {% if req.status == 'declined' and req.decline_reason %}
+                    <div class="alert alert-danger mt-2">
+                        <strong>Declined Reason:</strong> {{ req.decline_reason }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

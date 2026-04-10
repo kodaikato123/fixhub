@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Private Messages - FixHub{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-envelope me-2"></i>Private Messages</h2>
+</div>
+
+<!-- Search Bar to find specific users -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" name="search" class="form-control" placeholder="Search for someone to chat with..." value="{{ search_query }}">
+                <button class="btn btn-primary" type="submit">Search</button>
+                {% if search_query %}
+                <a href="{% url 'private_chat:inbox' %}" class="btn btn-outline-secondary">Show All</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Active Conversations (if any) -->
+{% if conversations %}
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Recent Conversations</h5>
+    </div>
+    <div class="card-body p-0">
+        {% for conversation in conversations %}
+        <div class="d-flex align-items-center p-3 border-bottom conversation-item" style="cursor: pointer;" onclick="window.location.href='{% url 'private_chat:conversation_detail' conversation.id %}'">
+            <div class="flex-shrink-0 me-3">
+                {% if conversation.other_participant.profile_picture %}
+                    <img src="{{ conversation.other_participant.profile_picture.url }}" class="rounded-circle" style="width: 50px; height: 50px; object-fit: cover;">
+                {% else %}
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 1.5rem;">
+                        {{ conversation.other_participant.username|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <h6 class="mb-1">{{ conversation.other_participant.get_full_name|default:conversation.other_participant.username }}</h6>
+                {% if conversation.last_message %}
+                <p class="mb-1 text-muted">{{ conversation.last_message.content|truncatewords:10 }}</p>
+                <small class="text-muted">{{ conversation.last_message.timestamp|date:"M d, H:i" }}</small>
+                {% else %}
+                <p class="mb-1 text-muted">No messages yet</p>
+                {% endif %}
+            </div>
+            {% if conversation.unread_count > 0 %}
+            <span class="badge bg-primary rounded-pill">{{ conversation.unread_count }}</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- All Landlords - Always shown -->
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Landlords ({{ landlords.count }})</h5>
+    </div>
+    <div class="card-body p-0">
+        {% for landlord in landlords %}
+        <div class="d-flex align-items-center p-3 border-bottom">
+            <div class="flex-shrink-0 me-3">
+                {% if landlord.profile_picture %}
+                    <img src="{{ landlord.profile_picture.url }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                {% else %}
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 1rem;">
+                        {{ landlord.username|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <h6 class="mb-1">{{ landlord.get_full_name|default:landlord.username }}</h6>
+                <p class="mb-0 text-muted">@{{ landlord.username }}</p>
+                <small class="text-muted">
+                    <i class="fas fa-crown me-1"></i>Landlord
+                    {% if landlord.contact_number %}
+                        • {{ landlord.contact_number }}
+                    {% endif %}
+                </small>
+            </div>
+            <div class="text-end">
+                {% if landlord.existing_conversation %}
+                    <a href="{% url 'private_chat:conversation_detail' landlord.existing_conversation.id %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-comments me-1"></i>Continue
+                    </a>
+                {% else %}
+                    <a href="{% url 'private_chat:start_conversation' landlord.id %}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-comment me-1"></i>Chat
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">No landlords found</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- All Tenants - Always shown -->
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-users me-2"></i>Tenants ({{ tenants.count }})</h5>
+    </div>
+    <div class="card-body p-0">
+        {% for tenant in tenants %}
+        <div class="d-flex align-items-center p-3 border-bottom">
+            <div class="flex-shrink-0 me-3">
+                {% if tenant.profile_picture %}
+                    <img src="{{ tenant.profile_picture.url }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                {% else %}
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 1rem;">
+                        {{ tenant.username|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="flex-grow-1">
+                <h6 class="mb-1">{{ tenant.get_full_name|default:tenant.username }}</h6>
+                <p class="mb-0 text-muted">@{{ tenant.username }}</p>
+                <small class="text-muted">
+                    {% if tenant.room_number %}
+                        <i class="fas fa-door-open me-1"></i>Room {{ tenant.room_number }}
+                    {% endif %}
+                    {% if tenant.is_checked_in %}
+                        <span class="badge bg-success ms-1">Online</span>
+                    {% endif %}
+                    {% if tenant.contact_number %}
+                        • {{ tenant.contact_number }}
+                    {% endif %}
+                </small>
+            </div>
+            <div class="text-end">
+                {% if tenant.existing_conversation %}
+                    <a href="{% url 'private_chat:conversation_detail' tenant.existing_conversation.id %}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-comments me-1"></i>Continue
+                    </a>
+                {% else %}
+                    <a href="{% url 'private_chat:start_conversation' tenant.id %}" class="btn btn-success btn-sm">
+                        <i class="fas fa-comment me-1"></i>Chat
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-3">
+            <p class="text-muted mb-0">No tenants found</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.conversation-item:hover {
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

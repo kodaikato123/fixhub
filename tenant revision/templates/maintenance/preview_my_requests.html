@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Preview My Requests - FixHub{% endblock %}
+{% block content %}
+<h3 class="mb-4"><i class="fas fa-eye me-2"></i>Preview My Requests</h3>
+{% if requests %}
+    <div class="list-group">
+        {% for req in requests %}
+        <div class="list-group-item mb-2">
+            <h5>{{ req.title }}</h5>
+            <p>{{ req.description }}</p>
+            <small class="text-muted">Status: {{ req.status }}</small>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">No requests to preview.</div>
+{% endif %}
+{% endblock %}

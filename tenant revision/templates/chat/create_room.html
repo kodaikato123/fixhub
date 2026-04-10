@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Chat Room - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-plus me-2"></i>Create New Chat Room</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Room Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="name" class="form-control" 
+                               placeholder="e.g., maintenance-updates" required>
+                        <div class="form-text">Use lowercase letters, numbers, and hyphens only</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea name="description" id="description" class="form-control" rows="3"
+                                  placeholder="Brief description of this chat room's purpose"></textarea>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        All tenants will automatically have access to this room once created.
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Create Room
+                        </button>
+                        <a href="{% url 'chat:room_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

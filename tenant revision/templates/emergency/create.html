@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Emergency Report - FixHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger shadow">
+            <div class="card-header bg-danger text-white">
+                <h3 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Emergency Report
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-bullhorn me-2"></i>Emergency Alert System</h5>
+                    <p class="mb-0">This will immediately notify all tenants and landlords in the building. Use only for genuine emergencies.</p>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.emergency_type.id_for_label }}" class="form-label">
+                            <i class="fas fa-exclamation-circle me-1"></i>Emergency Type <span class="text-danger">*</span>
+                        </label>
+                        {{ form.emergency_type }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.location_details.id_for_label }}" class="form-label">
+                            <i class="fas fa-map-marker-alt me-1"></i>Location Details <span class="text-danger">*</span>
+                        </label>
+                        {{ form.location_details }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            <i class="fas fa-edit me-1"></i>Description <span class="text-danger">*</span>
+                        </label>
+                        {{ form.description }}
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Your Information:</strong>
+                        <br>Room: {{ user.room_number }}
+                        <br>Reporter: {{ user.get_full_name|default:user.username }}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <i class="fas fa-exclamation-triangle me-1"></i>Submit Emergency Report
+                        </button>
+                        <a href="{% url 'accounts:dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

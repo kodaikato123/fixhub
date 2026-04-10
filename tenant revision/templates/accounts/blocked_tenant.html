@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Account Blocked - FixHub{% endblock %}
+{% block content %}
+<div class="d-flex flex-column align-items-center justify-content-center min-vh-100">
+    <div class="card shadow-lg border-danger" style="max-width: 500px;">
+        <div class="card-body text-center">
+            <i class="fas fa-ban fa-4x text-danger mb-3"></i>
+            <h2 class="text-danger mb-3">Oops!</h2>
+            <h5 class="mb-3">Looks like you did a violation.</h5>
+            <p class="mb-4">Your account has been blocked by the landlord due to dormitory rule violations.</p>
+            <div class="alert alert-warning">
+                <i class="fas fa-info-circle me-2"></i>
+                If you have an appeal, please go to the landlord office for further assistance.
+            </div>
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger mt-2">
+                    <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Stronger browser back navigation prevention -->
+<script>
+    // Push a new state so back doesn't leave the page
+    history.pushState(null, document.title, location.href);
+    window.addEventListener('popstate', function (event) {
+        history.pushState(null, document.title, location.href);
+    });
+
+    // Optionally, disable keyboard shortcuts for back navigation
+    window.addEventListener('keydown', function(e) {
+        // Alt+Left Arrow or Backspace (legacy)
+        if ((e.altKey && e.key === 'ArrowLeft') || e.key === 'Backspace') {
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

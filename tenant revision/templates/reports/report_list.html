@@ -1,0 +1,565 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        {% if user.is_landlord %}
+            All Reports
+        {% else %}
+            My Reports
+        {% endif %}
+    </h2>
+    <div>
+        {% if user.is_tenant %}
+            <a href="{% url 'reports:create_report' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>New Report
+            </a>
+        {% endif %}
+        {% if user.is_landlord %}
+            <a href="{% url 'reports:archived_reports' %}" class="btn btn-secondary">
+                <i class="fas fa-archive me-2"></i>Archived Reports
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Counter Offers Alert for Landlords -->
+{% if user.is_landlord and counter_offers_count > 0 %}
+<div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+    <h5 class="alert-heading">
+        <i class="fas fa-handshake me-2"></i>{{ counter_offers_count }} Counter Offer{{ counter_offers_count|pluralize }} Pending!
+    </h5>
+    <p class="mb-0">Tenants have submitted counter offers that require your review. Look for the highlighted rows below.</p>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Sorting and Filtering Controls -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <!-- Preserve current sort parameters -->
+            <input type="hidden" name="sort" value="{{ current_sort }}">
+            <input type="hidden" name="order" value="{{ current_order }}">
+            
+            <!-- Time Period Filter (NEW) -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-clock me-1"></i>Time Period
+                </label>
+                <select name="time_period" class="form-select">
+                    <option value="all" {% if time_period == 'all' %}selected{% endif %}>All Time</option>
+                    <option value="daily" {% if time_period == 'daily' %}selected{% endif %}>Today</option>
+                    <option value="weekly" {% if time_period == 'weekly' %}selected{% endif %}>Last 7 Days</option>
+                    <option value="monthly" {% if time_period == 'monthly' %}selected{% endif %}>Last 30 Days</option>
+                </select>
+            </div>
+            
+            <!-- Filter Type Selection -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-filter me-1"></i>Filter Type
+                </label>
+                <div class="btn-group d-flex" role="group" aria-label="Filter type selection">
+                    <input type="radio" class="btn-check" name="filter_type" id="filter_date_radio" value="date" 
+                           {% if filter_date %}checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="filter_date_radio">
+                        <i class="fas fa-calendar-day me-1"></i>Day
+                    </label>
+                    
+                    <input type="radio" class="btn-check" name="filter_type" id="filter_month_radio" value="month"
+                           {% if filter_month %}checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="filter_month_radio">
+                        <i class="fas fa-calendar-alt me-1"></i>Month
+                    </label>
+                    
+                    <input type="radio" class="btn-check" name="filter_type" id="filter_range_radio" value="range"
+                           {% if date_from and date_to %}checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="filter_range_radio">
+                        <i class="fas fa-calendar-week me-1"></i>Range
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Filter Inputs -->
+            <div class="col-md-4">
+                <!-- Specific Day Filter -->
+                <div id="date_filter" class="{% if not filter_date %}d-none{% endif %}">
+                    <label for="filter_date" class="form-label fw-bold">Select Date</label>
+                    <input type="date" name="filter_date" id="filter_date" class="form-control" 
+                           value="{{ filter_date }}" max="{{ today_date }}">
+                </div>
+                
+                <!-- Month Filter -->
+                <div id="month_filter" class="{% if not filter_month %}d-none{% endif %}">
+                    <label for="filter_month" class="form-label fw-bold">Select Month</label>
+                    <input type="month" name="filter_month" id="filter_month" class="form-control" 
+                           value="{{ filter_month }}" max="{{ current_month }}">
+                </div>
+                
+                <!-- Date Range Filter -->
+                <div id="range_filter" class="{% if not date_from or not date_to %}d-none{% endif %}">
+                    <label class="form-label fw-bold">Date Range</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="date_from" class="form-label small text-muted">From</label>
+                            <input type="date" name="date_from" id="date_from" class="form-control form-control-sm" 
+                                   value="{{ date_from }}" max="{{ today_date }}">
+                        </div>
+                        <div class="col-6">
+                            <label for="date_to" class="form-label small text-muted">To</label>
+                            <input type="date" name="date_to" id="date_to" class="form-control form-control-sm" 
+                                   value="{{ date_to }}" max="{{ today_date }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="col-md-2">
+                <div class="d-grid gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-filter me-1"></i>Apply Filter
+                    </button>
+                    <a href="{% url 'reports:report_list' %}" 
+                       class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Clear All
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Sort Controls -->
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-sort me-1"></i>Sort Reports
+                </label>
+                <div class="btn-group d-grid" role="group">
+                    {% if user.is_landlord %}
+                    <a href="?sort=id&order={% if current_sort == 'id' and current_order == 'asc' %}desc{% else %}asc{% endif %}{% if time_period %}&time_period={{ time_period }}{% endif %}{% if filter_month %}&filter_month={{ filter_month }}{% endif %}{% if filter_date %}&filter_date={{ filter_date }}{% endif %}{% if date_from and date_to %}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}" 
+                       class="btn btn-outline-primary btn-sm {% if current_sort == 'id' %}active{% endif %}">
+                        <i class="fas fa-hashtag me-1"></i>ID
+                        {% if current_sort == 'id' %}
+                            <i class="fas fa-sort-{% if current_order == 'asc' %}up{% else %}down{% endif %} ms-1"></i>
+                        {% endif %}
+                    </a>
+                    <a href="?sort=room_number&order={% if current_sort == 'room_number' and current_order == 'asc' %}desc{% else %}asc{% endif %}{% if time_period %}&time_period={{ time_period }}{% endif %}{% if filter_month %}&filter_month={{ filter_month }}{% endif %}{% if filter_date %}&filter_date={{ filter_date }}{% endif %}{% if date_from and date_to %}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}" 
+                       class="btn btn-outline-primary btn-sm {% if current_sort == 'room_number' %}active{% endif %}">
+                        <i class="fas fa-door-open me-1"></i>Room
+                        {% if current_sort == 'room_number' %}
+                            <i class="fas fa-sort-{% if current_order == 'asc' %}up{% else %}down{% endif %} ms-1"></i>
+                        {% endif %}
+                    </a>
+                    {% endif %}
+                    <a href="?sort=date_posted&order={% if current_sort == 'date_posted' and current_order == 'asc' %}desc{% else %}asc{% endif %}{% if time_period %}&time_period={{ time_period }}{% endif %}{% if filter_month %}&filter_month={{ filter_month }}{% endif %}{% if filter_date %}&filter_date={{ filter_date }}{% endif %}{% if date_from and date_to %}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}" 
+                       class="btn btn-outline-primary btn-sm {% if current_sort == 'date_posted' %}active{% endif %}">
+                        <i class="fas fa-calendar me-1"></i>Date
+                        {% if current_sort == 'date_posted' %}
+                            <i class="fas fa-sort-{% if current_order == 'asc' %}up{% else %}down{% endif %} ms-1"></i>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Filter Results Info -->
+{% if filter_info %}
+<div class="alert alert-info alert-dismissible fade show">
+    <i class="fas fa-info-circle me-2"></i>
+    Showing reports for <strong>{{ filter_info }}</strong>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Report Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h3 class="mb-0">{{ total_reports }}</h3>
+                <small>Total Reports</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h3 class="mb-0">{{ pending_reports }}</h3>
+                <small>Pending</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h3 class="mb-0">{{ ongoing_reports }}</h3>
+                <small>Ongoing</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h3 class="mb-0">{{ completed_reports }}</h3>
+                <small>Completed</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reports Table -->
+{% if reports %}
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        {% if user.is_landlord %}
+                        <th class="px-3 py-3">Report ID</th>
+                        <th class="px-3 py-3">Tenant</th>
+                        <th class="px-3 py-3">Contact</th>
+                        <th class="px-3 py-3">Room</th>
+                        <th class="px-3 py-3">Description</th>
+                        <th class="px-3 py-3">Date Posted</th>
+                        <th class="px-3 py-3">Price</th>
+                        <th class="px-3 py-3">Status</th>
+                        <th class="px-3 py-3">Actions</th>
+                        {% else %}
+                        <th class="px-3 py-3">Report ID</th>
+                        <th class="px-3 py-3">Room</th>
+                        <th class="px-3 py-3">Description</th>
+                        <th class="px-3 py-3">Date Posted</th>
+                        <th class="px-3 py-3">Landlord Price</th>
+                        <th class="px-3 py-3">Your Counter Offer</th>
+                        <th class="px-3 py-3">Status & Landlord</th>
+                        <th class="px-3 py-3">Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                    <tr {% if report.counter_offer and user.is_landlord %}class="table-warning"{% endif %}>
+                        {% if user.is_landlord %}
+                        <!-- Landlord View -->
+                        <td class="px-3 py-3">
+                            <span class="badge bg-secondary fs-6">#{{ report.id }}</span>
+                        </td>
+                        <td class="px-3 py-3">
+                            <a href="{% url 'accounts:view_profile' report.tenant.id %}" class="text-decoration-none">
+                                {{ report.tenant.get_full_name|default:report.tenant.username }}
+                            </a>
+                            <br><small class="text-muted">Room {{ report.tenant.room_number }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            {% if report.tenant.contact_number %}
+                                <div class="d-flex align-items-center text-success">
+                                    <i class="fas fa-phone me-1"></i>
+                                    <small>{{ report.tenant.contact_number }}</small>
+                                </div>
+                            {% else %}
+                                <div class="d-flex align-items-center text-muted">
+                                    <i class="fas fa-phone-slash me-1"></i>
+                                    <small>Not provided</small>
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-primary">{{ report.room_number }}</span>
+                        </td>
+                        <td class="px-3 py-3" style="max-width: 200px;">
+                            <div class="text-truncate">{{ report.problem_description|truncatewords:10 }}</div>
+                            {% if report.image %}
+                                <small class="text-primary">
+                                    <i class="fas fa-image me-1"></i>
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#imageModal{{ report.id }}" 
+                                       class="text-decoration-none">View Image</a>
+                                </small>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <small class="text-muted">{{ report.date_posted|date:"M d, Y" }}</small>
+                            <br><small class="text-muted">{{ report.date_posted|date:"H:i" }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            {% if report.price %}
+                                <div class="fw-bold text-success">₱{{ report.price }}</div>
+                                {% if report.price_accepted %}
+                                    <span class="badge bg-success">Accepted</span>
+                                {% elif report.counter_offer %}
+                                    <span class="badge bg-warning">Counter: ₱{{ report.counter_offer }}</span>
+                                {% else %}
+                                    <span class="badge bg-info">Pending</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Not set</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-{% if report.status == 'pending' %}warning{% elif report.status == 'ongoing' %}info{% else %}success{% endif %}">
+                                {{ report.get_status_display }}
+                            </span>
+                            {% if report.status == 'done' %}
+                                <br>
+                                <a href="{% url 'reports:print_receipt' report.id %}" class="btn btn-success btn-sm mt-1" target="_blank" style="font-size: 0.75rem; padding: 2px 6px;">
+                                    <i class="fas fa-print me-1"></i>Print Receipt
+                                </a>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="btn-group-vertical btn-group-sm" role="group">
+                                <a href="{% url 'reports:update_report' report.id %}" 
+                                   class="btn btn-primary btn-sm">
+                                    <i class="fas fa-edit me-1"></i>Update
+                                </a>
+                                <a href="{% url 'reports:report_chat' report.id %}" 
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-comments me-1"></i>Chat
+                                </a>
+                                {% if report.status == 'done' %}
+                                <a href="{% url 'reports:archive_report' report.id %}" 
+                                   class="btn btn-warning btn-sm"
+                                   title="Archive this report">
+                                    <i class="fas fa-archive me-1"></i>Archive
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                        {% else %}
+                        <!-- Tenant View -->
+                        <td class="px-3 py-3">
+                            <span class="badge bg-secondary fs-6">#{{ report.id }}</span>
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-primary">{{ report.room_number }}</span>
+                        </td>
+                        <td class="px-3 py-3" style="max-width: 200px;">
+                            <div class="text-truncate">{{ report.problem_description|truncatewords:10 }}</div>
+                            {% if report.image %}
+                                <small class="text-primary">
+                                    <i class="fas fa-image me-1"></i>
+                                    <a href="#" data-bs-toggle="modal" data-bs-target="#imageModal{{ report.id }}" 
+                                       class="text-decoration-none">View Image</a>
+                                </small>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <small class="text-muted">{{ report.date_posted|date:"M d, Y" }}</small>
+                            <br><small class="text-muted">{{ report.date_posted|date:"H:i" }}</small>
+                        </td>
+                        <td class="px-3 py-3">
+                            {% if report.price %}
+                                <div class="fw-bold text-primary">₱{{ report.price }}</div>
+                                {% if report.price_accepted %}
+                                    <span class="badge bg-success">Accepted</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">Not set</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            {% if report.counter_offer %}
+                                <div class="fw-bold text-info">₱{{ report.counter_offer }}</div>
+                                {% if report.counter_offer_declined %}
+                                    <span class="badge bg-danger">Declined</span>
+                                {% else %}
+                                    <span class="badge bg-info">Submitted</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">None</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="badge bg-{% if report.status == 'pending' %}warning{% elif report.status == 'ongoing' %}info{% else %}success{% endif %}">
+                                {{ report.get_status_display }}
+                            </span>
+                            {% if report.status == 'done' %}
+                                <br>
+                                <a href="{% url 'reports:print_receipt' report.id %}" class="btn btn-success btn-sm mt-1" target="_blank" style="font-size: 0.75rem; padding: 2px 6px;">
+                                    <i class="fas fa-print me-1"></i>Print Receipt
+                                </a>
+                            {% endif %}
+                            {% if report.landlord %}
+                                <br><small class="text-muted">
+                                    <i class="fas fa-user-tie me-1"></i>{{ report.landlord.username }}
+                                </small>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-3">
+                            {% if report.price and not report.price_accepted %}
+                                <div class="btn-group-vertical btn-group-sm" role="group">
+                                    {% if not report.counter_offer or report.counter_offer_declined %}
+                                        <a href="{% url 'reports:accept_price' report.id %}" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check me-1"></i>Accept
+                                        </a>
+                                        <a href="{% url 'reports:counter_offer' report.id %}" class="btn btn-warning btn-sm">
+                                            <i class="fas fa-handshake me-1"></i>Counter
+                                        </a>
+                                    {% endif %}
+                                    {% if report.landlord %}
+                                    <a href="{% url 'reports:report_chat' report.id %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-comments me-1"></i>Chat
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            {% elif report.price_accepted and report.status == 'done' %}
+                                <div class="d-flex flex-column gap-1">
+                                    <span class="text-success">
+                                        <i class="fas fa-check-circle me-1"></i>Confirmed
+                                    </span>
+                                    <a href="{% url 'reports:print_receipt' report.id %}" class="btn btn-success btn-sm" target="_blank" style="font-size: 0.75rem; padding: 2px 6px;">
+                                        <i class="fas fa-print me-1"></i>Print Receipt
+                                    </a>
+                                </div>
+                            {% elif report.price_accepted %}
+                                <span class="text-success">
+                                    <i class="fas fa-check-circle me-1"></i>Confirmed
+                                </span>
+                            {% else %}
+                                <small class="text-muted">Waiting for quote</small>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Info -->
+<div class="mt-3 d-flex justify-content-between align-items-center">
+    <small class="text-muted">
+        <i class="fas fa-info-circle me-1"></i>
+        Showing {{ reports.count }} report{{ reports.count|pluralize }}
+        {% if filter_info %} for {{ filter_info }}{% endif %}
+    </small>
+    
+    {% if filter_info %}
+    <a href="{% url 'reports:report_list' %}?sort={{ current_sort }}&order={{ current_order }}" 
+       class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-times me-1"></i>Clear Filters
+    </a>
+    {% endif %}
+</div>
+
+{% else %}
+<!-- No Reports Message -->
+<div class="text-center py-5">
+    <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+    <h5 class="text-muted">No reports found</h5>
+    {% if filter_info %}
+        <p class="text-muted">No reports match your filter criteria.</p>
+        <a href="{% url 'reports:report_list' %}" class="btn btn-outline-primary">Clear Filters</a>
+    {% else %}
+        {% if user.is_tenant %}
+            <p class="text-muted">You haven't submitted any reports yet.</p>
+            <a href="{% url 'reports:create_report' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>Create Your First Report
+            </a>
+        {% else %}
+            <p class="text-muted">No maintenance reports have been submitted yet.</p>
+        {% endif %}
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Image Modals -->
+{% for report in reports %}
+    {% if report.image %}
+    <div class="modal fade" id="imageModal{{ report.id }}" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-image me-2"></i>Report #{{ report.id }} - Room {{ report.room_number }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img src="{{ report.image.url }}" alt="Report Image" class="img-fluid rounded">
+                    <div class="mt-3">
+                        <p class="text-muted">{{ report.problem_description }}</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted me-auto">
+                        Posted by {{ report.tenant.username }} on {{ report.date_posted|date:"M d, Y H:i" }}
+                    </small>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filter type switching logic
+    const filterRadios = document.querySelectorAll('input[name="filter_type"]');
+    const dateFilter = document.getElementById('date_filter');
+    const monthFilter = document.getElementById('month_filter');
+    const rangeFilter = document.getElementById('range_filter');
+    
+    function hideAllFilters() {
+        dateFilter.classList.add('d-none');
+        monthFilter.classList.add('d-none');
+        rangeFilter.classList.add('d-none');
+    }
+    
+    filterRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            hideAllFilters();
+            
+            if (this.value === 'date') {
+                dateFilter.classList.remove('d-none');
+                document.getElementById('filter_month').value = '';
+                document.getElementById('date_from').value = '';
+                document.getElementById('date_to').value = '';
+            } else if (this.value === 'month') {
+                monthFilter.classList.remove('d-none');
+                document.getElementById('filter_date').value = '';
+                document.getElementById('date_from').value = '';
+                document.getElementById('date_to').value = '';
+            } else if (this.value === 'range') {
+                rangeFilter.classList.remove('d-none');
+                document.getElementById('filter_date').value = '';
+                document.getElementById('filter_month').value = '';
+            }
+        });
+    });
+    
+    // Auto-submit for single filters
+    ['filter_date', 'filter_month'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) {
+            input.addEventListener('change', function() {
+                if (this.value) this.form.submit();
+            });
+        }
+    });
+    
+    // Range filter submission
+    const dateFrom = document.getElementById('date_from');
+    const dateTo = document.getElementById('date_to');
+    
+    function checkRangeSubmit() {
+        if (dateFrom.value && dateTo.value) {
+            dateFrom.form.submit();
+        }
+    }
+    
+    if (dateFrom) dateFrom.addEventListener('change', checkRangeSubmit);
+    if (dateTo) dateTo.addEventListener('change', checkRangeSubmit);
+});
+</script>
+{% endblock %}

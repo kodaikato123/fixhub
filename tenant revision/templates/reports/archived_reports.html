@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Archived Reports - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-archive me-2"></i>Archived Reports
+    </h2>
+    <div>
+        <a href="{% url 'reports:report_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Active Reports
+        </a>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Total Archived</h5>
+                <h2 class="mb-0">{{ total_archived }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h5 class="card-title">Pending</h5>
+                <h2 class="mb-0">{{ pending_archived }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Ongoing</h5>
+                <h2 class="mb-0">{{ ongoing_archived }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Completed</h5>
+                <h2 class="mb-0">{{ completed_archived }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtering Controls -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-filter me-1"></i>Status
+                </label>
+                <select name="status" class="form-select">
+                    <option value="all" {% if not status_filter or status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="ongoing" {% if status_filter == 'ongoing' %}selected{% endif %}>Ongoing</option>
+                    <option value="done" {% if status_filter == 'done' %}selected{% endif %}>Done</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-user me-1"></i>Tenant
+                </label>
+                <input type="text" name="tenant" class="form-control" placeholder="Search by tenant name" value="{{ tenant_filter }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-door-open me-1"></i>Room
+                </label>
+                <input type="text" name="room" class="form-control" placeholder="Room #" value="{{ room_filter }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-calendar me-1"></i>Archived
+                </label>
+                <select name="date_filter" class="form-select">
+                    <option value="" {% if not date_filter %}selected{% endif %}>All Time</option>
+                    <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Today</option>
+                    <option value="week" {% if date_filter == 'week' %}selected{% endif %}>Last 7 Days</option>
+                    <option value="month" {% if date_filter == 'month' %}selected{% endif %}>Last 30 Days</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-2"></i>Apply Filters
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Reports Table -->
+<div class="card">
+    <div class="card-body">
+        {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tenant</th>
+                            <th>Room</th>
+                            <th>Problem</th>
+                            <th>Status</th>
+                            <th>Date Posted</th>
+                            <th>Archived Date</th>
+                            <th>Archived By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td><strong>#{{ report.id }}</strong></td>
+                                <td>
+                                    {% if report.tenant %}
+                                        {{ report.tenant.get_full_name|default:report.tenant.username }}
+                                    {% else %}
+                                        <span class="text-muted"><em>Deleted User</em></span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ report.room_number }}</td>
+                                <td>
+                                    <div class="text-truncate" style="max-width: 200px;" title="{{ report.problem_description }}">
+                                        {{ report.problem_description|truncatewords:10 }}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if report.status == 'pending' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% elif report.status == 'ongoing' %}
+                                        <span class="badge bg-info">Ongoing</span>
+                                    {% elif report.status == 'done' %}
+                                        <span class="badge bg-success">Done</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ report.date_posted|date:"M d, Y H:i" }}</td>
+                                <td>{{ report.archived_at|date:"M d, Y H:i" }}</td>
+                                <td>
+                                    {% if report.archived_by %}
+                                        {{ report.archived_by.username }}
+                                    {% else %}
+                                        <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'reports:print_report' report.id %}" class="btn btn-sm btn-outline-primary" title="View Details" target="_blank">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <form method="post" action="{% url 'reports:unarchive_report' report.id %}" style="display:inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Restore to Active" onclick="return confirm('Restore this report to active reports?')">
+                                                <i class="fas fa-undo"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-archive fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No archived reports found</h5>
+                <p class="text-muted">Archived reports will appear here once you archive completed reports.</p>
+                <a href="{% url 'reports:report_list' %}" class="btn btn-primary mt-3">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Active Reports
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(0,123,255,0.05);
+    }
+    
+    .btn-group .btn {
+        margin: 0;
+    }
+</style>
+{% endblock %}

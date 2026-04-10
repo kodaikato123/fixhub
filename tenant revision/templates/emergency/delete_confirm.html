@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Emergency Report - FixHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-trash me-2"></i>Delete Emergency Report
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Warning:</strong> This action cannot be undone.
+                </div>
+                
+                <h6>Are you sure you want to delete this emergency report?</h6>
+                <div class="bg-light p-3 rounded mb-3">
+                    <h6 class="fw-bold text-{{ emergency.priority_color }}">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        {{ emergency.get_emergency_type_display }}
+                    </h6>
+                    <p class="mb-1"><strong>Room:</strong> {{ emergency.room_number }}</p>
+                    <p class="mb-1"><strong>Location:</strong> {{ emergency.location_details }}</p>
+                    <p class="mb-1"><strong>Description:</strong> {{ emergency.description|truncatewords:15 }}</p>
+                    <p class="mb-1"><strong>Reporter:</strong> {{ emergency.reporter.username }}</p>
+                    <small class="text-muted">Reported: {{ emergency.reported_at|date:"M d, Y H:i" }}</small>
+                </div>
+                
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Yes, Delete Emergency
+                    </button>
+                </form>
+                <a href="{% url 'emergency:list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

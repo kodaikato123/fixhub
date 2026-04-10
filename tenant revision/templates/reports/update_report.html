@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block title %}Update Report - Dormitory System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Update Report #{{ report.id }}</h3>
+                {% if report.price_accepted %}
+                    <span class="badge bg-success">Price Accepted</span>
+                {% else %}
+                    <span class="badge bg-warning">Price Negotiation</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <strong>Tenant:</strong> 
+                        <a href="{% url 'accounts:view_profile' report.tenant.id %}" class="text-decoration-none">
+                            {{ report.tenant.username }}
+                        </a>
+                        {% if report.tenant.contact_number %}
+                            <br><small class="text-success">
+                                <i class="fas fa-phone me-1"></i>{{ report.tenant.contact_number }}
+                            </small>
+                        {% endif %}
+                        <br><strong>Room:</strong> {{ report.room_number }}
+                        <br><strong>Date Posted:</strong> {{ report.date_posted|date:"M d, Y H:i" }}
+                    </div>
+                    <div class="col-md-6">
+                        {% if report.image %}
+                            <div class="position-relative">
+                                <img src="{{ report.image.url }}" alt="Report Image" 
+                                     class="img-thumbnail clickable-image" 
+                                     style="max-width: 200px; cursor: pointer;" 
+                                     data-bs-toggle="modal" 
+                                     data-bs-target="#imageModal">
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-dark">
+                                        <i class="fas fa-search-plus"></i> Click to zoom
+                                    </span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <strong>Problem Description:</strong>
+                    <p class="border p-3 bg-light">{{ report.problem_description }}</p>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.price.id_for_label }}" class="form-label">
+                            Price Quote {% if not report.price_accepted %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">₱</span>
+                            <input type="number" name="price" class="form-control" 
+                                   id="{{ form.price.id_for_label }}" 
+                                   value="{{ form.price.value|default:'' }}" 
+                                   step="0.01" placeholder="0.00"
+                                   {% if report.price_accepted %}readonly{% else %}required{% endif %}>
+                        </div>
+                        {% if report.price_accepted %}
+                            <div class="form-text text-success">
+                                <i class="fas fa-lock me-1"></i>Price is locked after tenant acceptance
+                            </div>
+                        {% else %}
+                            <div class="form-text">Enter price amount (required before tenant can respond)</div>
+                        {% endif %}
+                        {% if form.price.errors %}
+                            <div class="text-danger">{{ form.price.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if report.counter_offer and not report.counter_offer_declined %}
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-handshake me-2"></i>Tenant Counter Offer</h6>
+                        <p class="mb-2">The tenant has offered: <strong>₱{{ report.counter_offer }}</strong></p>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'reports:accept_price' report.id %}" class="btn btn-success btn-sm">
+                                <i class="fas fa-check me-1"></i>Accept Counter Offer
+                            </a>
+                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineModal">
+                                <i class="fas fa-times me-1"></i>Decline Counter Offer
+                            </button>
+                            <a href="{% url 'reports:report_chat' report.id %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-comments me-1"></i>Discuss with Tenant
+                            </a>
+                        </div>
+                    </div>
+                    {% elif report.counter_offer_declined %}
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-times-circle me-2"></i>Counter Offer Declined</h6>
+                        <p class="mb-1">Counter offer of <strong>₱{{ report.counter_offer }}</strong> was declined on {{ report.decline_date|date:"M d, Y H:i" }}</p>
+                        {% if report.decline_reason %}
+                            <p class="mb-2"><strong>Reason:</strong> {{ report.decline_reason }}</p>
+                        {% endif %}
+                        <a href="{% url 'reports:report_chat' report.id %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-comments me-1"></i>Chat with Tenant
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.status.id_for_label }}" class="form-label">
+                            Status {% if report.price_accepted %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {% if report.price_accepted %}
+                            {{ form.status }}
+                            <div class="form-text text-info">Update the repair status</div>
+                        {% else %}
+                            <select name="status" class="form-control" disabled>
+                                <option>{{ report.get_status_display }} (Set price first)</option>
+                            </select>
+                            <div class="form-text text-warning">Status can only be changed after price is accepted by tenant</div>
+                        {% endif %}
+                        {% if form.status.errors %}
+                            <div class="text-danger">{{ form.status.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle me-2"></i>Update Process:</h6>
+                        <ol class="mb-0">
+                            <li>Set your price quote</li>
+                            <li>Wait for tenant to accept or make counter offer</li>
+                            <li>Once price is agreed, update the repair status</li>
+                        </ol>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        {% if report.price_accepted %}
+                            <i class="fas fa-save me-2"></i>Update Status
+                        {% else %}
+                            <i class="fas fa-tag me-2"></i>Set Price
+                        {% endif %}
+                    </button>
+                    <a href="{% url 'reports:report_list' %}" class="btn btn-secondary">Back to Reports</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+{% if report.image %}
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="imageModalLabel">
+                    <i class="fas fa-image me-2"></i>Report Image - Room {{ report.room_number }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="{{ report.image.url }}" alt="Report Image" class="img-fluid" style="max-height: 70vh;">
+            </div>
+            <div class="modal-footer">
+                <div class="text-muted">
+                    <small>
+                        <i class="fas fa-info-circle me-1"></i>
+                        Posted by {{ report.tenant.username }} on {{ report.date_posted|date:"M d, Y H:i" }}
+                    </small>
+                </div>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Decline Counter Offer Modal -->
+<div class="modal fade" id="declineModal" tabindex="-1" aria-labelledby="declineModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="declineModalLabel">
+                    <i class="fas fa-times-circle me-2"></i>Decline Counter Offer
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    You are about to decline the tenant's counter offer of <strong>₱{{ report.counter_offer }}</strong>
+                </div>
+                <div class="mb-3">
+                    <label for="decline_reason" class="form-label">Reason for Declining (Optional)</label>
+                    <textarea name="decline_reason" id="decline_reason" class="form-control" rows="3" 
+                              placeholder="Provide a reason for declining the counter offer..."></textarea>
+                    <div class="form-text">This reason will be visible to the tenant</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="confirmDecline()">
+                    <i class="fas fa-check me-1"></i>Confirm Decline
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDecline() {
+    const reason = document.getElementById('decline_reason').value;
+    const confirmBtn = document.querySelector('#declineModal .btn-danger');
+    
+    // Disable button and show loading
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Declining...';
+    
+    // Create form data
+    const formData = new FormData();
+    formData.append('action', 'decline_counter_offer');
+    formData.append('decline_reason', reason);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    // Send request
+    fetch(window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('declineModal'));
+            if (modal) modal.hide();
+            
+            // Show success and reload
+            alert('Counter offer declined successfully!');
+            location.reload();
+        } else {
+            throw new Error('Failed to decline counter offer');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error declining counter offer. Please try again.');
+        
+        // Re-enable button
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i>Confirm Decline';
+    });
+}
+</script>
+{% endblock %}

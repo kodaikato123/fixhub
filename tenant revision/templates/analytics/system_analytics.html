@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block title %}System Analytics - FixHub{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-line me-2"></i>System Analytics</h2>
+    <div class="btn-group" role="group">
+        <a href="?period=daily" class="btn btn-outline-primary {% if period == 'daily' %}active{% endif %}">Daily</a>
+        <a href="?period=weekly" class="btn btn-outline-primary {% if period == 'weekly' %}active{% endif %}">Weekly</a>
+        <a href="?period=yearly" class="btn btn-outline-primary {% if period == 'yearly' %}active{% endif %}">Yearly</a>
+    </div>
+</div>
+
+<!-- Date Range Filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Analytics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ analytics.total_reports }}</h4>
+                        <p class="mb-0">Total Reports</p>
+                    </div>
+                    <i class="fas fa-clipboard-list fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ analytics.pending_reports }}</h4>
+                        <p class="mb-0">Pending Reports</p>
+                    </div>
+                    <i class="fas fa-clock fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ analytics.completed_reports }}</h4>
+                        <p class="mb-0">Completed</p>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="mb-0">{{ analytics.total_tenants }}</h4>
+                        <p class="mb-0">Total Tenants</p>
+                    </div>
+                    <i class="fas fa-users fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Stats -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>Active Tenants</h5>
+                <h3 class="text-success">{{ analytics.active_tenants }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>Blocked Tenants</h5>
+                <h3 class="text-danger">{{ analytics.blocked_tenants }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>Emergency Reports</h5>
+                <h3 class="text-warning">{{ analytics.total_emergencies }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+{% if chart_data %}
+<div class="card mb-4">
+    <div class="card-header">
+        <h5><i class="fas fa-chart-bar me-2"></i>Reports Over Time</h5>
+    </div>
+    <div class="card-body">
+        <canvas id="reportsChart" height="100"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<!-- Summary Table -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-table me-2"></i>Summary Statistics</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <tbody>
+                    <tr>
+                        <td><strong>Period:</strong></td>
+                        <td>{{ start_date|date:"M d, Y" }} to {{ end_date|date:"M d, Y" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total Reports:</strong></td>
+                        <td>{{ analytics.total_reports }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Completion Rate:</strong></td>
+                        <td>
+                            {% if analytics.total_reports > 0 %}
+                                {% widthratio analytics.completed_reports analytics.total_reports 100 %}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Archived Reports:</strong></td>
+                        <td>{{ analytics.archived_reports }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+{% if chart_data %}
+const ctx = document.getElementById('reportsChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [{% for item in chart_data %}'{{ item.date }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Total Reports',
+            data: [{% for item in chart_data %}{{ item.reports }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+        }, {
+            label: 'Completed Reports',
+            data: [{% for item in chart_data %}{{ item.completed }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: 'rgb(54, 162, 235)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
